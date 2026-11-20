@@ -693,6 +693,7 @@ $("#list").onclick=e=>{
   const b=e.target.closest("[data-act]"); if(!b) return;
   const s=S.students.find(x=>x.id===b.dataset.id); if(!s) return;
   const a=b.dataset.act;
+  if(S.demo&&["pay","undo","renew","undorenew","edit"].includes(a)) return demoBlock();
   if(a==="pay") setPaid(s,true);
   else if(a==="undo") setPaid(s,false);
   else if(a==="renew") renew(s);
@@ -781,6 +782,10 @@ function openForm(s){
   }}
   setTimeout(()=>n&&$("#f_name").focus(),50);
 }
+function demoBlock(){
+  openSheet(`<h3>Esto es una demostración</h3><p class="sub">Para cargar tus ${esc(N())}s, marcar pagos y cambiar montos, creá tu cuenta. Probás gratis 1 día, sin tarjeta.</p><button class="big" id="demoReg">Crear mi cuenta gratis</button>`);
+  $("#demoReg").onclick=async()=>{closeSheet();await signOutAll();S.mode="register";showLogin()};
+}
 const planLimit=()=>S.demo||S.isAdmin?null:planOf(S.account&&S.account.plan).limit;
 function openLimit(){
   const pl=planOf(S.account&&S.account.plan), many=N()+"s", nx=pl===PLANS.basico?PLANS.completo:pl===PLANS.completo?PLANS.pro:null;
@@ -788,7 +793,7 @@ function openLimit(){
   openSheet(`<h3>Llegaste al límite de tu plan</h3><p class="sub">Tu plan ${esc(pl.name)} permite hasta ${pl.limit} ${esc(many)}. ${nx?"Para cargar más, pasate al plan "+esc(nx.name)+" ("+money(nx.price)+" por mes).":"Escribime y vemos cómo seguir."}</p>
     <a class="btn wabig" target="_blank" rel="noopener" href="https://wa.me/${CFG.WA}?text=${encodeURIComponent(msg)}">${nx?"Pedir el cambio de plan":"Escribirme por WhatsApp"}</a>`);
 }
-$("#add").onclick=()=>{const l=planLimit(); if(l&&S.students.length>=l) return openLimit(); openForm(null)};
+$("#add").onclick=()=>{if(S.demo) return demoBlock(); const l=planLimit(); if(l&&S.students.length>=l) return openLimit(); openForm(null)};
 
 /* ---------- Aviso por WhatsApp ---------- */
 function waNumber(p){
@@ -825,7 +830,7 @@ function openNotice(s){
     <textarea class="msg" id="msg" aria-label="Mensaje">${esc(defaultMsg(s,st))}</textarea>
     ${num?"":`<p class="note">Falta el WhatsApp. Tocá el nombre en la lista y cargalo.</p>`}
     <button class="btn wabig" id="send" ${num?"":"disabled"}><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5-1.6A9.9 9.9 0 1 0 12.04 2zm5.8 14.1c-.25.7-1.45 1.35-2 1.4-.52.05-1 .24-3.4-.7-2.9-1.15-4.75-4.1-4.9-4.3-.14-.2-1.17-1.55-1.17-2.95s.74-2.1 1-2.38c.26-.3.57-.37.76-.37h.55c.18 0 .42-.07.65.5.25.58.83 2 .9 2.15.07.14.12.32.02.5-.1.2-.15.32-.3.5l-.45.5c-.15.15-.3.3-.13.6.17.3.76 1.25 1.62 2.02 1.1.98 2.04 1.28 2.34 1.43.3.14.47.12.64-.07.18-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.28.1 1.75.83 2.05.98.3.15.5.22.57.35.07.12.07.7-.18 1.4z"/></svg>Enviar por WhatsApp</button>`);
-  $("#send").onclick=()=>{window.open("https://wa.me/"+num+"?text="+encodeURIComponent($("#msg").value),"_blank","noopener");closeSheet()};
+  $("#send").onclick=()=>{if(S.demo) return demoBlock();window.open("https://wa.me/"+num+"?text="+encodeURIComponent($("#msg").value),"_blank","noopener");closeSheet()};
 }
 
 /* ---------- Alquileres: recibo y aumento ---------- */
@@ -836,7 +841,7 @@ function openReceipt(s){
     <textarea class="msg" id="msg" aria-label="Mensaje">${esc(msg)}</textarea>
     ${num?"":`<p class="note">Falta el WhatsApp. Tocá el nombre en la lista y cargalo.</p>`}
     <button class="btn wabig" id="send" ${num?"":"disabled"}>Enviar recibo por WhatsApp</button>`);
-  $("#send").onclick=()=>{window.open("https://wa.me/"+num+"?text="+encodeURIComponent($("#msg").value),"_blank","noopener");closeSheet()};
+  $("#send").onclick=()=>{if(S.demo) return demoBlock();window.open("https://wa.me/"+num+"?text="+encodeURIComponent($("#msg").value),"_blank","noopener");closeSheet()};
 }
 $("#raise").onclick=()=>{
   openSheet(`<h3>Aplicar aumento</h3><p class="sub">Sube el alquiler de todos tus inquilinos por el mismo porcentaje. Los pagos ya marcados no se tocan.</p>
@@ -848,7 +853,7 @@ $("#raise").onclick=()=>{
     $("#r_prev").innerHTML=`Cobrás por mes <b>${money(before)}</b> y pasarías a <b>${money(after)}</b>.`;$("#r_go").disabled=false;return p};
   $("#r_pct").oninput=calc;
   $("#r_go").onclick=async()=>{
-    const p=calc(); if(!p) return; $("#r_go").disabled=true;
+    const p=calc(); if(!p) return; if(S.demo) return demoBlock(); $("#r_go").disabled=true;
     const ups=S.students.map(x=>({x,fee:Math.round(x.fee*(1+p/100))}));
     const ok=await persist(async()=>{for(const u of ups){await api().update(u.x.id,{fee:u.fee})}});
     if(ok){ups.forEach(u=>u.x.fee=u.fee);closeSheet();render();toast("Subiste los alquileres un "+p+"%",null)}else $("#r_go").disabled=false;
