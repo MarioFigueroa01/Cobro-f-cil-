@@ -445,6 +445,7 @@ function startDemo(kind){
 }
 async function signOutAll(){
   const wasDemo=S.demo;
+  if(wasDemo&&location.hash==="#demo") history.replaceState(null,"",location.pathname);
   S.user=null;S.profile=null;S.isAdmin=false;S.account=null;S.students=[];S.pays={};S.demo=false;S.mode="login";
   if(!wasDemo&&sb){try{await sb.auth.signOut()}catch(e){console.error(e)}}
   showLogin();
@@ -806,12 +807,14 @@ $("#sheet").addEventListener("click",async e=>{
 /* ---------- Inicio ---------- */
 (async function boot(){
   if(/registro/.test(location.hash)) S.mode="register";
-  if(!sb){S.mode="login";return showLogin()}
+  const demoLink=location.hash==="#demo"; // enlace "Ver la demo" de la página de venta
+  if(!sb){S.mode="login";return demoLink?startDemo("profes"):showLogin()}
   const recovery=/type=recovery/.test(location.hash+location.search);
   sb.auth.onAuthStateChange((event)=>{
     if(event==="PASSWORD_RECOVERY") setTimeout(openNewPass,0);
     else if(event==="SIGNED_OUT"&&!S.demo&&S.user) setTimeout(()=>{S.user=null;showLogin()},0);
   });
+  if(demoLink) return startDemo("profes");
   try{
     const {data}=await sb.auth.getSession();
     if(recovery) return openNewPass();
