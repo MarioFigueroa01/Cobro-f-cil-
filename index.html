@@ -28,7 +28,6 @@ svg{display:block;flex:none}
 .login-top{padding:max(40px,env(safe-area-inset-top)) 28px 34px;color:#fff}
 .mark{width:52px;height:52px;border-radius:16px;background:var(--marker);display:grid;place-items:center;margin-bottom:22px}
 .wm{text-align:center;font-size:12px;font-weight:500;color:var(--muted);opacity:.38;padding:22px 0 4px;letter-spacing:.04em;user-select:none;pointer-events:none}
-.adminonly .monthnav,.adminonly .lbl,.adminonly .missing,.adminonly .bar,.adminonly .sums,.adminonly .tools,.adminonly .ledger,.adminonly .dock,.adminonly .wm,.adminonly .trial{display:none!important}
 .app .wm{padding:20px 0 0}
 .brand{font-size:18px;font-weight:800;letter-spacing:-.01em;color:var(--marker);margin:-6px 0 12px}
 .login-top h1{font-size:34px;line-height:1.08;font-weight:800;letter-spacing:-.03em;max-width:11em}
@@ -446,6 +445,7 @@ function startDemo(kind){
 }
 async function signOutAll(){
   const wasDemo=S.demo;
+  if(wasDemo&&location.hash==="#demo") history.replaceState(null,"",location.pathname);
   S.user=null;S.profile=null;S.isAdmin=false;S.account=null;S.students=[];S.pays={};S.demo=false;S.mode="login";
   if(!wasDemo&&sb){try{await sb.auth.signOut()}catch(e){console.error(e)}}
   showLogin();
@@ -590,10 +590,7 @@ function enter(){
   show("app");
   const v=V();
   $("#bizName").textContent=(S.account&&S.account.biz)||"Mi negocio";
-  const adminOnly=S.isAdmin&&!S.demo;
-  $("#app").classList.toggle("adminonly",adminOnly);
-  $("#adminBtn").hidden=!S.isAdmin||adminOnly; drawTrial();
-  if(adminOnly) setTimeout(()=>openAdminPanel(true),0);
+  $("#adminBtn").hidden=!S.isAdmin; drawTrial();
   $("#addLabel").textContent=v.add; $("#q").placeholder=v.search; $("#q").setAttribute("aria-label",v.search);
   S.filter="all"; S.q=""; $("#q").value="";
   render();
@@ -771,15 +768,12 @@ function openNotice(s){
 }
 
 /* ---------- Panel de administración (solo para vos) ---------- */
-$("#adminBtn").onclick=()=>openAdminPanel(false);
-function openAdminPanel(only){
+$("#adminBtn").onclick=()=>{
   openSheet(`<h3>Clientes</h3><p class="sub" id="admSub">Cargando…</p>
     <label class="search" style="margin-bottom:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="admQ" type="search" placeholder="Buscar por email o negocio" aria-label="Buscar cliente"></label>
-    <div id="admList"></div>
-    ${only?`<button type="button" class="big ghost" id="admOut" style="margin-top:14px">Salir de la cuenta</button>`:`<button type="button" class="big ghost" id="admBack" style="margin-top:14px">Volver</button>`}`,{sticky:only});
+    <div id="admList"></div>`);
   $("#admQ").oninput=drawAdmin; loadAdmin();
-  if(only)$("#admOut").onclick=signOutAll; else $("#admBack").onclick=closeSheet;
-}
+};
 let admRows=[];
 async function loadAdmin(){
   try{
@@ -813,12 +807,14 @@ $("#sheet").addEventListener("click",async e=>{
 /* ---------- Inicio ---------- */
 (async function boot(){
   if(/registro/.test(location.hash)) S.mode="register";
-  if(!sb){S.mode="login";return showLogin()}
+  const demoLink=location.hash==="#demo"; // enlace "Ver la demo" de la página de venta
+  if(!sb){S.mode="login";return demoLink?startDemo("profes"):showLogin()}
   const recovery=/type=recovery/.test(location.hash+location.search);
   sb.auth.onAuthStateChange((event)=>{
     if(event==="PASSWORD_RECOVERY") setTimeout(openNewPass,0);
     else if(event==="SIGNED_OUT"&&!S.demo&&S.user) setTimeout(()=>{S.user=null;showLogin()},0);
   });
+  if(demoLink) return startDemo("profes");
   try{
     const {data}=await sb.auth.getSession();
     if(recovery) return openNewPass();
