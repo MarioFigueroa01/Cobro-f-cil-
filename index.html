@@ -28,6 +28,7 @@ svg{display:block;flex:none}
 .login-top{padding:max(40px,env(safe-area-inset-top)) 28px 34px;color:#fff}
 .mark{width:52px;height:52px;border-radius:16px;background:var(--marker);display:grid;place-items:center;margin-bottom:22px}
 .wm{text-align:center;font-size:12px;font-weight:500;color:var(--muted);opacity:.38;padding:22px 0 4px;letter-spacing:.04em;user-select:none;pointer-events:none}
+.adminonly .monthnav,.adminonly .lbl,.adminonly .missing,.adminonly .bar,.adminonly .sums,.adminonly .tools,.adminonly .ledger,.adminonly .dock,.adminonly .wm,.adminonly .trial{display:none!important}
 .app .wm{padding:20px 0 0}
 .brand{font-size:18px;font-weight:800;letter-spacing:-.01em;color:var(--marker);margin:-6px 0 12px}
 .login-top h1{font-size:34px;line-height:1.08;font-weight:800;letter-spacing:-.03em;max-width:11em}
@@ -119,6 +120,13 @@ svg{display:block;flex:none}
 
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--paper);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .dock .big{max-width:608px;margin:0 auto}
+.democta{display:none;max-width:608px;margin:0 auto 10px;background:#fff8dc;border:1.5px solid #f0d36a;border-radius:16px;padding:10px 12px;align-items:center;gap:10px}
+.demo .democta{display:flex}
+.democta p{flex:1;margin:0;font-size:13.5px;line-height:1.25;color:var(--ink)}
+.democta p b{display:block;font-size:15px}
+.democta a{flex:none;background:var(--wa);color:#fff;text-decoration:none;font-weight:800;font-size:14px;border-radius:12px;padding:11px 14px;white-space:nowrap}
+.app.demo{padding-bottom:190px}
+
 
 /* ---------- Sheets ---------- */
 .back{position:fixed;inset:0;background:rgba(16,35,31,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
@@ -185,7 +193,7 @@ svg{display:block;flex:none}
     <div class="links" style="justify-content:center;margin-top:6px">
       <button type="button" id="demo1">Probar con alumnos de ejemplo</button>
     </div>
-    <p class="wm">Martín Figueroa · CEO · v2</p>
+    <p class="wm">Martín Figueroa · CEO</p>
   </form>
 </main>
 
@@ -244,7 +252,7 @@ svg{display:block;flex:none}
   <section class="ledger" id="list" aria-live="polite"></section>
   <p class="wm">Martín Figueroa · CEO</p>
 
-  <div class="dock"><button class="big" id="add"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addLabel">Agregar alumno</span></button></div>
+  <div class="dock"><div class="democta"><p><b>¿Ya probaste la demo?</b>Contactanos y activá la tuya.</p><a href="https://wa.me/5493854135932?text=Hola%20Mart%C3%ADn!%20Prob%C3%A9%20la%20demo%20de%20Cobro%20F%C3%A1cil%20y%20quiero%20activarla." target="_blank" rel="noopener">WhatsApp</a></div><button class="big" id="add"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addLabel">Agregar alumno</span></button></div>
 </div>
 
 <div class="back" id="back" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -273,9 +281,9 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 /* ---------- Países de Latinoamérica: moneda, código de WhatsApp y precio de la suscripción ----------
    El precio real es USD en dólares (USD_PRICE). Cada país lo ve en su moneda: USD_PRICE x rate (moneda local por dólar), redondeado a "step".
    Para actualizar un precio, cambiá el "rate" del país. */
-const USD_PRICE=12;
+const USD_PRICE=25;
 const COUNTRIES={
-  AR:{n:"Argentina",cur:"ARS",loc:"es-AR",dial:"54",nat:10,fixed:12000,rate:1580,step:500,ph:"3855 123456"},
+  AR:{n:"Argentina",cur:"ARS",loc:"es-AR",dial:"54",nat:10,fixed:15000,rate:1,step:1,ph:"3855 123456"},
   CL:{n:"Chile",cur:"CLP",loc:"es-CL",dial:"56",nat:9,rate:950,step:500,ph:"9 1234 5678"},
   UY:{n:"Uruguay",cur:"UYU",loc:"es-UY",dial:"598",nat:8,rate:40,step:10,ph:"99 123 456"},
   PY:{n:"Paraguay",cur:"PYG",loc:"es-PY",dial:"595",nat:9,rate:7200,step:5000,ph:"981 123456"},
@@ -445,7 +453,6 @@ function startDemo(kind){
 }
 async function signOutAll(){
   const wasDemo=S.demo;
-  if(wasDemo&&location.hash==="#demo") history.replaceState(null,"",location.pathname);
   S.user=null;S.profile=null;S.isAdmin=false;S.account=null;S.students=[];S.pays={};S.demo=false;S.mode="login";
   if(!wasDemo&&sb){try{await sb.auth.signOut()}catch(e){console.error(e)}}
   showLogin();
@@ -508,9 +515,9 @@ function showLocked(){
 }
 function drawLock(){
   const p=S.profile, email=p.email||(S.user&&S.user.email)||"", link=(CFG.PAY||{})[ccode()]||"", PRICE=cty().price;
-  $("#lockPlanHint").textContent="Suscripción: "+money(PRICE)+" por mes"+(cty().cur==="USD"||cty().fixed?"":" (≈ US$ "+USD_PRICE+")")+" hasta cancelar.";
+  $("#lockPlanHint").textContent="Suscripción: "+money(PRICE)+" por mes.";
   $("#lockPlans").innerHTML="";
-  const pay=$("#lockPay"); pay.hidden=!link; if(link){pay.href=link;pay.textContent="Pagar la suscripción · "+money(PRICE)}
+  const pay=$("#lockPay"); pay.hidden=!link; if(link){pay.href=link;pay.textContent="Pagar · "+money(PRICE)}
   const msg=link?"Hola! Ya pagué Cobro Fácil. Mi email es "+email+".":"Hola! Quiero activar Cobro Fácil ("+money(PRICE)+" por mes). Mi email es "+email+".";
   $("#lockWa").href="https://wa.me/"+CFG.WA+"?text="+encodeURIComponent(msg);
   $("#lockWa").textContent=link?"Ya pagué, avisar por WhatsApp":"Activar por WhatsApp";
@@ -590,7 +597,10 @@ function enter(){
   show("app");
   const v=V();
   $("#bizName").textContent=(S.account&&S.account.biz)||"Mi negocio";
-  $("#adminBtn").hidden=!S.isAdmin; drawTrial();
+  const adminOnly=S.isAdmin&&!S.demo;
+  $("#app").classList.toggle("adminonly",adminOnly);$("#app").classList.toggle("demo",!!S.demo);
+  $("#adminBtn").hidden=!S.isAdmin||adminOnly; drawTrial();
+  if(adminOnly) setTimeout(()=>openAdminPanel(true),0);
   $("#addLabel").textContent=v.add; $("#q").placeholder=v.search; $("#q").setAttribute("aria-label",v.search);
   S.filter="all"; S.q=""; $("#q").value="";
   render();
@@ -723,7 +733,7 @@ function openForm(s){
   setTimeout(()=>n&&$("#f_name").focus(),50);
 }
 function demoBlock(){
-  openSheet(`<h3>Esto es una demostración</h3><p class="sub">Para cargar tus ${esc(N())}s, marcar pagos y cambiar montos, creá tu cuenta. Suscripción: ${esc(money(cty().price))} por mes.</p><button class="big" id="demoReg">Crear mi cuenta gratis</button>`);
+  openSheet(`<h3>Esto es una demostración</h3><p class="sub">Para cargar tus ${esc(N())}s, marcar pagos y cambiar montos, creá tu cuenta. Suscripción: ${esc(money(cty().price))} por mes.</p><button class="big" id="demoReg">Crear mi cuenta</button><a class="btn wabig" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/5493854135932?text=Hola%20Mart%C3%ADn!%20Prob%C3%A9%20la%20demo%20de%20Cobro%20F%C3%A1cil%20y%20quiero%20activarla." target="_blank" rel="noopener">Escribime por WhatsApp</a>`);
   $("#demoReg").onclick=async()=>{closeSheet();await signOutAll();S.mode="register";showLogin()};
 }
 const planLimit=()=>null; // un solo plan, sin límite de personas
@@ -768,12 +778,15 @@ function openNotice(s){
 }
 
 /* ---------- Panel de administración (solo para vos) ---------- */
-$("#adminBtn").onclick=()=>{
+$("#adminBtn").onclick=()=>openAdminPanel(false);
+function openAdminPanel(only){
   openSheet(`<h3>Clientes</h3><p class="sub" id="admSub">Cargando…</p>
     <label class="search" style="margin-bottom:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="admQ" type="search" placeholder="Buscar por email o negocio" aria-label="Buscar cliente"></label>
-    <div id="admList"></div>`);
+    <div id="admList"></div>
+    ${only?`<button type="button" class="big ghost" id="admOut" style="margin-top:14px">Salir de la cuenta</button>`:`<button type="button" class="big ghost" id="admBack" style="margin-top:14px">Volver</button>`}`,{sticky:only});
   $("#admQ").oninput=drawAdmin; loadAdmin();
-};
+  if(only)$("#admOut").onclick=signOutAll; else $("#admBack").onclick=closeSheet;
+}
 let admRows=[];
 async function loadAdmin(){
   try{
@@ -790,16 +803,16 @@ function drawAdmin(){
     .sort((a,b)=>ord[st(a)]-ord[st(b)]||String(a.active_until||"").localeCompare(String(b.active_until||"")));
   $("#admList").innerHTML=rows.length?rows.map(r=>{
     const s=st(r), d=r.active_until?fromYmd(r.active_until):null;
-    const pill=s==="ok"?`<span class="pill paid">Activa hasta el ${dshort(d)}</span>`:s==="exp"?`<span class="pill late">Venció el ${dshort(d)}</span>`:`<span class="pill pending">Sin activar</span>`;
+    const pill=s==="ok"?(d.getFullYear()>2100?`<span class="pill paid">De por vida</span>`:`<span class="pill paid">Activa hasta el ${dshort(d)}</span>`):s==="exp"?`<span class="pill late">Venció el ${dshort(d)}</span>`:`<span class="pill pending">Sin activar</span>`;
     return `<div class="adm"><b>${esc(r.email||"(sin email)")}</b><small>${esc(r.biz||"Sin nombre")} · ${esc(rubroName(r.rubro))} · ${esc((COUNTRIES[r.country]||{}).n||"Argentina")} · ${Number(r.students)||0} cargados</small>${r.source?`<small>Vino de: <strong>${esc(SRC_NAMES[r.source]||r.source)}</strong></small>`:""}${pill}
-      <div class="acts"><button class="btn pay" data-adm="add" data-id="${esc(r.user_id)}">Activar +30 días</button>${s==="ok"?`<button class="btn off" data-adm="off" data-id="${esc(r.user_id)}">Quitar acceso</button>`:""}</div></div>`;
+      <div class="acts"><button class="btn pay" data-adm="add" data-id="${esc(r.user_id)}">Activar +30 días</button><button class="btn pay" data-adm="life" data-id="${esc(r.user_id)}">Activar de por vida</button>${s==="ok"?`<button class="btn off" data-adm="off" data-id="${esc(r.user_id)}">Quitar acceso</button>`:""}</div></div>`;
   }).join(""):`<div class="empty"><b>No hay clientes</b>Cuando alguien cree su cuenta, aparece acá.</div>`;
 }
 $("#sheet").addEventListener("click",async e=>{
   const b=e.target.closest("[data-adm]"); if(!b) return;
   b.disabled=true;
   try{
-    const r=await sb.rpc("cc_admin_set_access",b.dataset.adm==="add"?{p_user:b.dataset.id,p_days:30,p_plan:"basico"}:{p_user:b.dataset.id,p_days:0}); if(r.error) throw r.error;
+    const r=await sb.rpc("cc_admin_set_access",b.dataset.adm==="add"?{p_user:b.dataset.id,p_days:30,p_plan:"basico"}:b.dataset.adm==="life"?{p_user:b.dataset.id,p_days:36500,p_plan:"basico"}:{p_user:b.dataset.id,p_days:0}); if(r.error) throw r.error;
     await loadAdmin();
   }catch(err){console.error(err);b.disabled=false;toast("No se pudo cambiar el acceso.",null)}
 });
@@ -807,14 +820,13 @@ $("#sheet").addEventListener("click",async e=>{
 /* ---------- Inicio ---------- */
 (async function boot(){
   if(/registro/.test(location.hash)) S.mode="register";
-  const demoLink=location.hash==="#demo"; // enlace "Ver la demo" de la página de venta
-  if(!sb){S.mode="login";return demoLink?startDemo("profes"):showLogin()}
+  if(/#demo/.test(location.hash)){ startDemo("profes"); return }
+  if(!sb){S.mode="login";return showLogin()}
   const recovery=/type=recovery/.test(location.hash+location.search);
   sb.auth.onAuthStateChange((event)=>{
     if(event==="PASSWORD_RECOVERY") setTimeout(openNewPass,0);
     else if(event==="SIGNED_OUT"&&!S.demo&&S.user) setTimeout(()=>{S.user=null;showLogin()},0);
   });
-  if(demoLink) return startDemo("profes");
   try{
     const {data}=await sb.auth.getSession();
     if(recovery) return openNewPass();
